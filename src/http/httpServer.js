@@ -1,9 +1,11 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { telemetryDir, lapTimeDir, fastestJsonPath } = require('../config');
+const { rootDir, telemetryDir, lapTimeDir, fastestJsonPath } = require('../config');
 const gameState = require('../state/gameState');
+const { getDrivingReport } = require('../services/drivingReport');
 const { generateSessionExportJson, getAvailableTelemetryTracks } = require('../services/storageService');
 const { getAllHtmlFiles, renderHtmlDirectoryPage, resolveRequestedFile, MIME_TYPES } = require('../services/staticHandler');
 const { syncTrackLinesForTrack, isTrackFinalized } = require('../services/trackService');
@@ -94,11 +96,16 @@ function getLiveTelemetryPayload() {
 }
 
 function createHttpServer() {
-    const server = http.createServer((req, res) => {
+    const handleRequest = (req, res) => {
         const rawUrl = req.url || "/";
         const reqUrl = rawUrl.split('?')[0];
         const { state, allTimeFastest, lastLapTelemetry, currentLapTelemetry, carDataTracker } = gameState;
 
+        if (req.method === "GET" && reqUrl === "/api/driving-report") {
+            res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+            res.end(JSON.stringify(getDrivingReport()));
+            return;
+        }
         // CORS preflight handling for mobile, external dashboards, SimHub
         if (req.method === "OPTIONS") {
             res.writeHead(204, {
@@ -422,7 +429,21 @@ function createHttpServer() {
 
             res.end(responseData);
         });
-    });
+    };
+    let server;
+    if (process.env.F1_DASHBOARD_TLS_PFX) {
+        const pfxPath = fs.realpathSync(process.env.F1_DASHBOARD_TLS_PFX);
+        const relative = path.relative(fs.realpathSync(rootDir), pfxPath);
+        if (!path.isAbsolute(relative) && !relative.startsWith(`..${path.sep}`)) {
+            throw new Error('Place the dashboard TLS certificate outside the dashboard directory.');
+        }
+        server = https.createServer({
+            pfx: fs.readFileSync(pfxPath),
+            passphrase: process.env.F1_DASHBOARD_TLS_PASSPHRASE
+        }, handleRequest);
+    } else {
+        server = http.createServer(handleRequest);
+    }
 
     server.on('error', (err) => {
         console.error('🛡️ [HTTP Server Error]:', err?.message || err);

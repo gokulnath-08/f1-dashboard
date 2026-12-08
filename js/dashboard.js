@@ -4755,6 +4755,8 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
                 renderLapHistoryTable(window.lastTelemetryData);
             } else if (tabId === "tab-ers-fuel" && window.lastTelemetryData) {
                 updateErsFuelDisplay(window.lastTelemetryData);
+            } else if (tabId === "tab-driving-report") {
+                document.dispatchEvent(new Event("driving-report-open"));
             } else if (tabId === "tab-session-history" && window.lastTelemetryData) {
                 drawPaceChart(window.lastTelemetryData);
                 updateRivalComparison(window.lastTelemetryData);

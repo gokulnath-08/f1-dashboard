@@ -213,6 +213,9 @@ function handleMotion(data) {
 
 function handleMotionEx(data) {
     touchUdpPacket();
+    const wheelSpeed = data.m_wheelSpeed;
+    gameState.playerWheelSample = wheelSpeed?.length === 4 && Array.from(wheelSpeed).every(Number.isFinite)
+        ? { time: Date.now(), wheelSpeed } : null;
     if (data.m_suspensionPosition) {
         gameState.state.motion.susp.rl = data.m_suspensionPosition[0] || 0;
         gameState.state.motion.susp.rr = data.m_suspensionPosition[1] || 0;

@@ -82,6 +82,24 @@ It seamlessly intercepts UDP telemetry data from F1 racing titles and streams it
     npm install
     ```
 
+### Android screen wake lock
+
+Open the dashboard in Android Chrome over trusted HTTPS and tap **Keep screen awake**. The status reads **Screen awake** when Chrome grants the request. The setting is remembered per browser and the dashboard requests it again when the page becomes visible. A plain HTTP LAN address does not provide the secure context this browser API requires.
+
+Use an existing HTTPS reverse proxy that forwards WebSocket upgrades, or start the Node server directly with a PKCS#12 certificate. Keep the PFX outside this project. Its certificate must match the hostname or LAN IP you open and be trusted by Android.
+
+```powershell
+$env:F1_DASHBOARD_TLS_PFX = 'C:\path\outside-project\dashboard.pfx'
+$env:F1_DASHBOARD_TLS_PASSPHRASE = 'your-pfx-passphrase'
+npm start
+```
+
+Open the printed `https://` address on Android using the hostname or IP in the certificate. When using a private CA, install its public CA certificate as a trusted CA on Android. Keep the CA private key and PFX on the PC.
+
+### Driving Report
+
+Open **Driving Report** after completing telemetry laps in the current session. The report shows the median and fastest-to-slowest spread for valid laps. Corner inspection uses the latest 12 sampled laps held in memory. Suspected lockups are estimated from wheel speed during braking and grouped into 50 m sections. Select a repeated area or move the distance slider to inspect the inputs around it.
+
 ### Usage
 
 1.  **Start the Telemetry Server:**

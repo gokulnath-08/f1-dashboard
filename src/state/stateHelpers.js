@@ -1,6 +1,7 @@
 const gameState = require('./gameState');
 const { teamMap, sessionMap, formulaMap } = require('../config/constants');
 const { resetGForceData, gForceData } = require('../services/gforceService');
+const { resetDrivingReport } = require('../services/drivingReport');
 
 function touchUdpPacket() {
     gameState.lastUdpPacketTime = Date.now();
@@ -171,6 +172,8 @@ function getLiveSectorTiming(currentMs, sector, s1, s2, s3) {
  * when a new session is detected, session type changes, session is restarted, or track changes.
  */
 function resetSessionData(broadcastFn) {
+    resetDrivingReport();
+    gameState.playerWheelSample = null;
     const { state, carDataTracker, carPhysics, allLapHistories, allTyreStints, lapSetups, carLapSetups, currentLapTelemetry, lastLapTelemetry } = gameState;
 
     // Keep reference sectors if previously loaded

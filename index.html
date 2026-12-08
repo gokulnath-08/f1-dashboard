@@ -7,7 +7,7 @@
     <title>FIA F1 Official Telemetry Dashboard</title>
     <script src="js/three.min.js?v=r128"></script>
     <link rel="stylesheet" href="css/f1-next-ui.css?v=2.0" />
-    <link rel="stylesheet" href="css/dashboard.css?v=2.2" />
+    <link rel="stylesheet" href="css/dashboard.css?v=2.3" />
     <script src="js/ddu-wheel.js?v=2.0"></script>
     <script src="js/telemetry-analyzer.js?v=2.0"></script>
     <link
@@ -149,6 +149,10 @@
     </div>
 
     <!-- ══════════ NAVIGATION TABS ══════════ -->
+    <div class="screen-awake">
+        <button type="button" class="nav-btn" id="screen-awake-toggle" aria-pressed="false">Keep screen awake</button>
+        <span id="screen-awake-status" role="status"></span>
+    </div>
     <nav class="nav-bar" aria-label="Dashboard views">
         <button class="nav-btn active" type="button" data-tab="tab-radar" aria-controls="tab-radar" aria-current="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
@@ -221,6 +225,9 @@
                     d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z" />
             </svg>
             <span class="nav-label">Weather</span>
+        </button>
+        <button class="nav-btn" type="button" data-tab="tab-driving-report" aria-controls="tab-driving-report">
+            Driving Report
         </button>
         <button class="nav-btn" onclick="openGamepadModal()" title="Gamepad Vibration Test">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
@@ -2064,6 +2071,31 @@
         </div>
 
         <!-- ── TAB 9: WEATHER FORECAST (FIRST 60 MIN HORIZON) ── -->
+        <section id="tab-driving-report" class="tab-content" aria-labelledby="report-title">
+            <div class="panel driving-report">
+                <div class="report-header">
+                    <h2 id="report-title">Driving Report</h2>
+                    <button class="nav-btn" type="button" id="report-refresh">Refresh</button>
+                </div>
+                <p role="status" id="report-status"></p>
+                <dl class="report-kpis">
+                    <div><dt>Valid laps</dt><dd id="report-valid">—</dd></div>
+                    <div><dt>Median lap</dt><dd id="report-median">—</dd></div>
+                    <div><dt>Lap-time spread</dt><dd id="report-spread">—</dd></div>
+                </dl>
+                <h3>Repeated suspected lockups</h3>
+                <p id="report-lock-status"></p>
+                <div class="report-lockups" id="report-lockups"></div>
+                <h3>Corner inspection</h3>
+                <div class="report-controls">
+                    <label>Lap <select id="report-lap"></select></label>
+                    <label>Distance <input id="report-distance" type="range" min="0" max="1" step="1" value="0"></label>
+                </div>
+                <canvas id="report-map" width="720" height="320" aria-label="Circuit map and selected lap position"></canvas>
+                <p id="report-inspection"></p>
+            </div>
+        </section>
+
         <div id="tab-weather" class="tab-content">
             <div class="panel" style="gap: 14px;">
                 <div class="panel-header"
@@ -2428,37 +2460,10 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- ══════════ JAVASCRIPT LOGIC ══════════ -->
-    <script src="js/dashboard.js?v=2.5"></script>
+    <script src="js/dashboard.js?v=2.6"></script>
 
-    <!-- ══════════ SCREEN WAKE LOCK (KEEP MOBILE AWAKE) ══════════ -->
-    <script>
-        let wakeLock = null;
-
-        async function keepAwake() {
-            try {
-                if ('wakeLock' in navigator) {
-                    wakeLock = await navigator.wakeLock.request("screen");
-                }
-            } catch (e) {
-                console.log(e);
-            }
-        }
-
-        keepAwake();
-
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") {
-                keepAwake();
-            }
-        });
-
-        // Re-acquire on first user interaction in case policy blocked cold startup request
-        ['click', 'touchstart'].forEach(evt => {
-            window.addEventListener(evt, () => {
-                if (!wakeLock || wakeLock.released) keepAwake();
-            }, { once: true });
-        });
-    </script>
+    <script src="js/screen-awake.js?v=1"></script>
+    <script src="js/driving-report.js?v=1"></script>
 </body>
 
 </html>

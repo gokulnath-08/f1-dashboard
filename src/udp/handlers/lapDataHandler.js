@@ -6,6 +6,7 @@ const gameState = require('../../state/gameState');
 const { touchUdpPacket, setPlayerIndex, getSectorTime, getLiveSectorTiming } = require('../../state/stateHelpers');
 const { syncTrackLinesForTrack, lockOfficialSectorLinesFromTelemetry, buildApproxPitLane, isTrackFinalized } = require('../../services/trackService');
 const { saveActiveSessionSnapshot } = require('../../services/storageService');
+const { recordDrivingLap } = require('../../services/drivingReport');
 const { completeLiveTrackMapping } = require('./motionHandler');
 const wsServer = require('../../websocket/wsServer');
 
@@ -171,6 +172,7 @@ function handleLapData(data) {
                 speed: pt.speed !== undefined ? pt.speed : 0,
                 steer: pt.steer !== undefined ? pt.steer : 0,
                 gear: pt.gear !== undefined ? pt.gear : 0,
+                ...(i === pIdx ? { lockMask: pt.lockMask ?? null } : {}),
                 drs: pt.drs !== undefined ? pt.drs : 0,
                 drsOpen: pt.drsOpen !== undefined ? pt.drsOpen : 0,
                 drsAvailable: pt.drsAvailable !== undefined ? pt.drsAvailable : 0,
@@ -194,6 +196,7 @@ function handleLapData(data) {
             if (lastTime > 0) {
                 if (!allLapHistories[i]) allLapHistories[i] = [];
                 const completedLapNum = (lap.m_currentLapNum > 1) ? (lap.m_currentLapNum - 1) : (carPhysics[i].lapNum || 1);
+                if (i === pIdx) recordDrivingLap(completedLapNum, lastLapTelemetry[i]);
                 const lapIdx = Math.max(0, completedLapNum - 1);
                 const existing = allLapHistories[i][lapIdx] || {};
                 const completedLapSetup = (i === pIdx)
@@ -422,6 +425,17 @@ function handleLapData(data) {
                         pt.throttle = Math.round(state.inputs.throttle);
                         pt.brake = Math.round(state.inputs.brake);
                         pt.speed = Math.round(state.inputs.speed);
+                        const wheelSample = gameState.playerWheelSample;
+                        if (wheelSample && Date.now() - wheelSample.time <= 250) {
+                            pt.lockMask = 0;
+                            if (pt.speed >= 50 && pt.brake >= 20 && carDataTracker[i].pitStatus === 0) {
+                                for (let wheel = 0; wheel < 4; wheel++) {
+                                    if (Math.abs(wheelSample.wheelSpeed[wheel]) < pt.speed / 3.6 * 0.25) {
+                                        pt.lockMask |= 1 << wheel;
+                                    }
+                                }
+                            }
+                        }
                         pt.steer = Math.round(state.inputs.steer * 100) / 100;
                         pt.gear = state.inputs.gear;
                         pt.drs = state.inputs.drs === 'OPEN' ? 1 : 0;

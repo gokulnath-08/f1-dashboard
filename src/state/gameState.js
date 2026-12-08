@@ -149,6 +149,7 @@ module.exports = {
     carLapSetups,
     currentLapTelemetry,
     lastLapTelemetry,
+    playerWheelSample: null,
     fastestLapGhostData,
     get currentSessionUID() { return currentSessionUID; },
     set currentSessionUID(v) { currentSessionUID = v; },

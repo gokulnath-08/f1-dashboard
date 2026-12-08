@@ -37,11 +37,14 @@ console.log(`Listening for UDP on port ${UDP_PORT}...`);
 // 6. Start HTTP Server Listener
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on all IPs at port ${PORT}`);
-    displayAllLocalIPv4();
+    const secure = Boolean(process.env.F1_DASHBOARD_TLS_PFX);
+    const protocol = secure ? 'https' : 'http';
+    const wsProtocol = secure ? 'wss' : 'ws';
+    displayAllLocalIPv4(protocol);
     console.log('📡 [Telemetry API Engine] REST & WebSocket endpoints ready:');
-    console.log(`   - GET  http://localhost:${PORT}/api/telemetry/live`);
-    console.log(`   - POST http://localhost:${PORT}/api/telemetry/update`);
-    console.log(`   - WS   ws://localhost:${PORT} (Live Telemetry Stream)`);
+    console.log(`   - GET  ${protocol}://localhost:${PORT}/api/telemetry/live`);
+    console.log(`   - POST ${protocol}://localhost:${PORT}/api/telemetry/update`);
+    console.log(`   - WS   ${wsProtocol}://localhost:${PORT} (Live Telemetry Stream)`);
 });
 
 module.exports = server;
