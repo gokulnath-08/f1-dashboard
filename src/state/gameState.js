@@ -71,6 +71,7 @@ let state = {
     },
     weatherForecast: [],
     damage: null,
+    engineerData: {},
     penalties: { timePenalties: 0, warnings: 0, cornerCuts: 0, driveThrough: 0, stopGo: 0, invalidLap: 0 },
     lap: {
         currentMs: 0, lastMs: 0, bestMs: 0, s1: 0, s2: 0, s3: 0, liveS1: 0, liveS2: 0, liveS3: 0,

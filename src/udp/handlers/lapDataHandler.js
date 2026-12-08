@@ -614,6 +614,8 @@ function handleLapData(data) {
                 stopGo: state.lap.unservedSG,
                 invalidLap: state.lap.invalid ? 1 : 0
             };
+            state.engineerData.penalties = Number.isFinite(lap.m_penalties) &&
+                Number.isFinite(lap.m_numUnservedDriveThroughPens) && Number.isFinite(lap.m_numUnservedStopGoPens);
         }
     }
 

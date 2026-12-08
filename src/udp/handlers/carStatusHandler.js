@@ -104,6 +104,9 @@ function handleCarStatus(data) {
 
     const pStat = data.m_carStatusData[pIdx];
     if (pStat) {
+        state.engineerData.carStatus = true;
+        state.engineerData.fuel = Number.isFinite(pStat.m_fuelRemainingLaps);
+        state.engineerData.ers = Number.isFinite(pStat.m_ersStoreEnergy) && Number.isFinite(pStat.m_ersDeployedThisLap);
         state.car.compound = carDataTracker[pIdx].tyre;
         state.car.flag = flagMap[pStat.m_vehicleFiaFlags] || 'GREEN';
         state.inputs.drsAvailable = pStat.m_drsAllowed === 1;

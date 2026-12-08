@@ -208,6 +208,7 @@ function resetSessionData(broadcastFn) {
     state.customSectorLines = [0];
     state.weatherForecast = [];
     state.damage = null;
+    state.engineerData = {};
     state.drsZones = [];
     state.inputs.drs = 'CLOSED';
     state.inputs.drsAvailable = false;

@@ -1,6 +1,11 @@
 (() => {
     const button = document.getElementById('screen-awake-toggle');
     const status = document.getElementById('screen-awake-status');
+    if (!button || !status) return;
+
+    const mobileQuery = window.matchMedia('(hover: none) and (pointer: coarse), (max-width: 768px)');
+    const isMobileDevice = () => mobileQuery.matches || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
     let enabled = false;
     let lock = null;
     let pending = false;
@@ -12,7 +17,7 @@
     }
 
     async function acquire() {
-        if (!enabled || pending || (lock && !lock.released) || document.hidden) return;
+        if (!isMobileDevice() || !enabled || pending || (lock && !lock.released) || document.hidden) return;
         pending = true;
         update('Requesting…');
         try {

@@ -3725,6 +3725,10 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
             }
             if (!data || typeof data !== "object" || Array.isArray(data)) return;
             window.lastTelemetryData = data;
+            if (data.session && data.lap && data.inputs) {
+                window.f1RaceViews?.onTelemetry(data);
+                window.f1RaceEngineer?.onTelemetry(data);
+            }
 
             if (data.type === "customTargetsData" || data.type === "customTargetsUpdated") {
                 if (window.targetPaceManager) {
@@ -4731,6 +4735,8 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
                 if (selected) button.setAttribute("aria-current", "true");
                 else button.removeAttribute("aria-current");
             });
+            window.f1RaceViews?.onViewChange(tabId);
+            if (tabId !== "tab-driving-report") document.dispatchEvent(new Event("driving-report-close"));
             if (btn) {
                 const navBounds = dashboardNav.getBoundingClientRect();
                 const buttonBounds = btn.getBoundingClientRect();

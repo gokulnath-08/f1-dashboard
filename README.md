@@ -100,6 +100,14 @@ Open the printed `https://` address on Android using the hostname or IP in the c
 
 Open **Driving Report** after completing telemetry laps in the current session. The report shows the median and fastest-to-slowest spread for valid laps. Corner inspection uses the latest 12 sampled laps held in memory. Suspected lockups are estimated from wheel speed during braking and grouped into 50 m sections. Select a repeated area or move the distance slider to inspect the inputs around it.
 
+Use **Session Replay** in the same view to play consecutive captured laps at recorded speed, scrub by lap time, or jump to a sector or suspected lockup. Review the run before starting a new session or stopping the server, since captured laps are kept in memory.
+
+### Race Strategy and Glance Mode
+
+In **Strategy**, enter the expected total pit time loss in seconds. The rejoin estimate uses current race gaps to show projected position and the gap to each neighboring car. A car within two seconds is flagged as likely traffic. The view also shows the current tyre stint, fuel margin, weather and race control.
+
+Open **Glance Mode** on a phone or second screen for larger live timing and flag values. Add `#glance` to the dashboard URL to open it directly. Turn on **Show map** to see the circuit and current car positions.
+
 ### Usage
 
 1.  **Start the Telemetry Server:**

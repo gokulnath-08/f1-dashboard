@@ -27,6 +27,7 @@ function startBroadcastLoop() {
                     carIndex: i,
                     ...carDataTracker[i],
                     lapDistance: carPhysics[i].lapDistance,
+                    lapNum: carPhysics[i].lapNum,
                     speed: carPhysics[i].speed,
                     lapHistory: (i === state.playerIndex) ? (allLapHistories[i] || []) : []
                 });
@@ -377,6 +378,7 @@ function startBroadcastLoop() {
 
         const streamState = {
             ...state,
+            sessionUID: gameState.currentSessionUID,
             session: {
                 ...state.session,
                 sessionFastestLapMs: sessFastest

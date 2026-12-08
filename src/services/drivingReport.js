@@ -3,7 +3,12 @@ const gameState = require('../state/gameState');
 const recentLaps = new Map();
 
 function recordDrivingLap(lapNumber, trace) {
-    const points = trace.filter(point => Number.isFinite(point.d) && point.d >= 0);
+    const points = [];
+    for (const point of trace) {
+        if (!Number.isFinite(point.d) || point.d < 0 || !Number.isFinite(point.t) || point.t < 0) continue;
+        while (points.length && points.at(-1).t >= point.t) points.pop();
+        points.push(point);
+    }
     if (points.length < 2) return;
 
     const lockups = [];
@@ -20,7 +25,7 @@ function recordDrivingLap(lapNumber, trace) {
         lockups,
         hasWheelData: points.some(point => point.lockMask !== null && point.lockMask !== undefined),
         points: points.filter((point, index) => index % stride === 0 || index === points.length - 1)
-            .map(({ d, x, z, speed, throttle, brake }) => ({ d, x, z, speed, throttle, brake }))
+            .map(({ d, t, x, z, speed, throttle, brake, gear, steer }) => ({ d, t, x, z, speed, throttle, brake, gear, steer }))
     });
     if (recentLaps.size > 12) recentLaps.delete(recentLaps.keys().next().value);
 }
@@ -46,7 +51,15 @@ function getDrivingReport() {
         median,
         spread: times.length >= 2 ? times.at(-1) - times[0] : null,
         trackPoints: state.trackPoints || [],
-        laps: [...recentLaps.values()].reverse(),
+        laps: [...recentLaps.values()].reverse().map(lap => {
+            const timing = history[lap.lapNumber - 1];
+            const sectors = [];
+            if (timing?.s1 > 0) {
+                sectors.push(timing.s1);
+                if (timing.s2 > 0) sectors.push(timing.s1 + timing.s2);
+            }
+            return { ...lap, sectors };
+        }),
         lockupZones: [...zones].filter(([, laps]) => laps.size >= 2)
             .map(([start, laps]) => ({ start, laps: [...laps] }))
             .sort((a, b) => b.laps.length - a.laps.length || a.start - b.start)
