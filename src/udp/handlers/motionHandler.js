@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const WebSocket = require('ws');
 const { trackMapsDir } = require('../../config');
@@ -70,7 +71,11 @@ function completeLiveTrackMapping() {
             pitLanePoints: state.pitLanePoints || [],
             startLine: state.startLine,
             sector1: state.sector1,
-            sector2: state.sector2
+            sector2: state.sector2,
+            drsZones: drsZones,
+            straightModeZones: straightModeZones,
+            gameYear: gameYear,
+            finalized: finalized
         }
     });
     wsServer.broadcast(completeMsg);

@@ -299,7 +299,7 @@ function isTrackFinalized(tId) {
  */
 function syncTrackLinesForTrack(tId, force = false, broadcastFn = null, gameYear = null) {
     if (tId === undefined || tId === null || tId === -1) return null;
-    if (isTrackFinalized(tId)) {
+    if (!force && isTrackFinalized(tId)) {
         console.log(`🔒 Track ${tId} is finalized (locked). Sync is not allowed.`);
         if (typeof broadcastFn === 'function') {
             broadcastFn(JSON.stringify({

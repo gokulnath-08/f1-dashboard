@@ -113,9 +113,9 @@ function handleSessionHistory(data) {
         if (bestS2 > 0) carDataTracker[carIndex].bestS2 = bestS2;
         if (bestS3 > 0) carDataTracker[carIndex].bestS3 = bestS3;
 
-        if (bestS1 > 0 && (state.session.sessionBestS1 === Infinity || bestS1 < state.session.sessionBestS1)) state.session.sessionBestS1 = bestS1;
-        if (bestS2 > 0 && (state.session.sessionBestS2 === Infinity || bestS2 < state.session.sessionBestS2)) state.session.sessionBestS2 = bestS2;
-        if (bestS3 > 0 && (state.session.sessionBestS3 === Infinity || bestS3 < state.session.sessionBestS3)) state.session.sessionBestS3 = bestS3;
+        if (bestS1 > 0 && (state.session.sessionBestS1 === Infinity || state.session.sessionBestS1 === 0 || bestS1 < state.session.sessionBestS1)) state.session.sessionBestS1 = bestS1;
+        if (bestS2 > 0 && (state.session.sessionBestS2 === Infinity || state.session.sessionBestS2 === 0 || bestS2 < state.session.sessionBestS2)) state.session.sessionBestS2 = bestS2;
+        if (bestS3 > 0 && (state.session.sessionBestS3 === Infinity || state.session.sessionBestS3 === 0 || bestS3 < state.session.sessionBestS3)) state.session.sessionBestS3 = bestS3;
 
         const lastCompletedLapIdx = numLaps - 2;
         if (lastCompletedLapIdx >= 0 && lastCompletedLapIdx < historyArray.length) {
@@ -737,9 +737,11 @@ function handleLapData(data) {
         }
     }
 
-    state.session.fastestLapCarIndex = fastestLapIndex;
-    state.session.sessionFastestLapMs = sessionFastestLapMs;
-    state.session.sessionFastestDriver = fastestLapIndex >= 0 ? (state.participants[fastestLapIndex] || `Car ${fastestLapIndex}`) : 'None';
+    if (fastestLapIndex >= 0 && (state.session.sessionFastestLapMs === Infinity || state.session.sessionFastestLapMs === 0 || sessionFastestLapMs <= state.session.sessionFastestLapMs)) {
+        state.session.fastestLapCarIndex = fastestLapIndex;
+        state.session.sessionFastestLapMs = sessionFastestLapMs;
+        state.session.sessionFastestDriver = state.participants[fastestLapIndex] || `Car ${fastestLapIndex}`;
+    }
     state.pitLanePoints = buildApproxPitLane(state.trackPoints);
 
     state.session.raceDistance = state.session.trackLength * state.session.lapsTotal;

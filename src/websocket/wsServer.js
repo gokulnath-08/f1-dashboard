@@ -64,14 +64,14 @@ function handleWsConnection(ws) {
                 }
             }
 
+            const gameYear = state.gameYear || gameState.currentGameYear || 26;
             if (!drsToSend) {
                 drsToSend = getTelemetryDrsZonesForTrack(gameState.currentTrackId, trkLen, null, null);
             }
             if (!straightToSend) {
                 straightToSend = (gameYear === 26) ? getTelemetryStraightModeZonesForTrack(gameState.currentTrackId, trkLen, null, null) : [];
             }
-
-            const gameYear = state.gameYear || (drsToSend.length > 0 && straightToSend.length === 0 ? 25 : (gameState.currentGameYear || 26));
+            const resolvedGameYear = state.gameYear || (drsToSend.length > 0 && straightToSend.length === 0 ? 25 : gameYear);
             ws.send(JSON.stringify({
                 type: 'trackDataResponse',
                 trackId: gameState.currentTrackId,
@@ -83,7 +83,7 @@ function handleWsConnection(ws) {
                     sector2: state.sector2,
                     drsZones: drsToSend,
                     straightModeZones: straightToSend,
-                    gameYear: gameYear,
+                    gameYear: resolvedGameYear,
                     finalized: isFinalized
                 }
             }));
@@ -195,8 +195,11 @@ function handleWsConnection(ws) {
             if (data.action === 'getAvailableTracks') {
                 fs.readdir(trackMapsDir, (err, files) => {
                     if (!err) {
-                        const tracks = files.filter(f => f.startsWith('track_') && f.endsWith('.json'))
-                            .map(f => parseInt(f.match(/\d+/)[0]))
+                        const tracks = files
+                            .map(f => {
+                                const m = f.match(/^track_(\d+)\.json$/i);
+                                return m ? parseInt(m[1], 10) : NaN;
+                            })
                             .filter(id => !isNaN(id));
                         ws.send(JSON.stringify({ type: 'availableTracks', tracks }));
                     }

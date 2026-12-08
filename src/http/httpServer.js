@@ -717,8 +717,9 @@ function createHttpServer() {
             fs.writeFileSync(fastestJsonPath, JSON.stringify(allTimeFastest, null, 2), 'utf8');
 
             // Sync track sector lines using the official sector times only if not finalized
+            let syncedLines = null;
             if (!isTrackFinalized(tId)) {
-                syncTrackLinesForTrack(tId, false, broadcast);
+                syncedLines = syncTrackLinesForTrack(tId, false, broadcast);
             }
 
             console.log(`💾 Properly stored telemetry for Track ${tId} (${cleanTelemetry.length} pts, Driver: ${driverName}, Lap: ${lastMs}ms)`);
