@@ -1,11 +1,11 @@
 const fs = require('fs');
 const path = require('path');
-const { telemetryDir, lapTimeDir, setupsDir, fastestJsonPath, sessionTelemetryDir } = require('../../config');
+const { telemetryDir, lapTimeDir, setupsDir, fastestJsonPath } = require('../../config');
 const { visualTyreNames, fallbackTyreNames, pitMap } = require('../../config/constants');
 const gameState = require('../../state/gameState');
 const { touchUdpPacket, setPlayerIndex, getSectorTime, getLiveSectorTiming } = require('../../state/stateHelpers');
 const { syncTrackLinesForTrack, lockOfficialSectorLinesFromTelemetry, buildApproxPitLane, isTrackFinalized } = require('../../services/trackService');
-const { saveActiveSessionSnapshot, extractBrakingZones } = require('../../services/storageService');
+const { saveActiveSessionSnapshot } = require('../../services/storageService');
 const { completeLiveTrackMapping } = require('./motionHandler');
 const wsServer = require('../../websocket/wsServer');
 
@@ -230,7 +230,6 @@ function handleLapData(data) {
             const completesLap = lastTelemetryPt && (lastTelemetryPt.d || 0) >= (tLen * 0.75);
             const isCleanLap = hasMinPoints && startsNearLine && completesLap;
 
-            // --- PROCESS & STORE SESSION LAP WITH BRAKING TELEMETRY ---
             if (validTelemetry.length >= 10) {
                 validTelemetry.sort((a, b) => (a.d !== undefined && b.d !== undefined) ? a.d - b.d : a.t - b.t);
 
@@ -250,139 +249,6 @@ function handleLapData(data) {
                         const trackLen = state.session.trackLength > 0 ? state.session.trackLength : (lastPoint.d + 20);
                         validTelemetry.push({ ...lastPoint, d: trackLen, t: lastTime });
                     }
-                }
-
-                const isPlayer = (i === pIdx);
-                const dName = (state.participants && state.participants[i]) || carDataTracker[i].teamName || (isPlayer ? 'Player' : `Driver ${i}`);
-                const completedLapNum = (lap.m_currentLapNum > 1) ? (lap.m_currentLapNum - 1) : (carPhysics[i].lapNum || 1);
-
-                // Extract corner braking zones for this lap
-                const lapBrakingZones = extractBrakingZones(validTelemetry);
-                const totalBrakingDist = lapBrakingZones.reduce((sum, z) => sum + z.brakingDist, 0);
-
-                const sessionLapEntry = {
-                    id: `lap_${i}_${completedLapNum}_${Date.now()}`,
-                    trackId: currentTrackId,
-                    carIndex: i,
-                    driverName: dName,
-                    teamName: carDataTracker[i].teamName || 'Unknown',
-                    teamColor: carDataTracker[i].teamColor || '#FFFFFF',
-                    lapTimeMs: lastTime || (validTelemetry[validTelemetry.length - 1]?.t || 0),
-                    lapNum: completedLapNum,
-                    s1: finishedS1,
-                    s2: finishedS2,
-                    s3: finishedS3,
-                    isValid: (carDataTracker[i].penalties === 0 && !carDataTracker[i].invalidLap),
-                    brakingZones: lapBrakingZones,
-                    totalBrakingDist: Math.round(totalBrakingDist),
-                    avgDecelG: lapBrakingZones.length > 0 ? Number((lapBrakingZones.reduce((s, z) => s + z.avgDecelG, 0) / lapBrakingZones.length).toFixed(2)) : 0,
-                    setup: (i === pIdx) ? { ...state.setup } : (gameState.carLapSetups?.[i]?.[completedLapNum] || null),
-                    telemetry: validTelemetry,
-                    timestamp: Date.now()
-                };
-
-                // Store in session laps collections (tracking every lap driven in the session)
-                if (!gameState.allSessionLaps) gameState.allSessionLaps = [];
-                if (!gameState.sessionLapsByDriver) gameState.sessionLapsByDriver = Array.from({ length: 22 }, () => []);
-                if (!gameState.sessionLapsByDriver[i]) gameState.sessionLapsByDriver[i] = [];
-
-                const dLapIdx = gameState.sessionLapsByDriver[i].findIndex(l => l.lapNum === completedLapNum);
-                if (dLapIdx >= 0) {
-                    gameState.sessionLapsByDriver[i][dLapIdx] = sessionLapEntry;
-                } else {
-                    gameState.sessionLapsByDriver[i].push(sessionLapEntry);
-                }
-
-                const allLapsIdx = gameState.allSessionLaps.findIndex(l => l.carIndex === i && l.lapNum === completedLapNum);
-                if (allLapsIdx >= 0) {
-                    gameState.allSessionLaps[allLapsIdx] = sessionLapEntry;
-                } else {
-                    gameState.allSessionLaps.push(sessionLapEntry);
-                }
-
-                // Persist session laps to session_telemetry on disk
-                if (currentTrackId !== -1) {
-                    try {
-                        if (!fs.existsSync(sessionTelemetryDir)) {
-                            fs.mkdirSync(sessionTelemetryDir, { recursive: true });
-                        }
-                        const allLapsFilePath = path.join(sessionTelemetryDir, `session_all_laps_track_${currentTrackId}.json`);
-                        const sessionLapsPayload = {
-                            sessionUID: gameState.currentSessionUID,
-                            sessionLinkIdentifier: gameState.currentSessionLinkIdentifier,
-                            trackId: currentTrackId,
-                            savedAt: Date.now(),
-                            laps: gameState.allSessionLaps
-                        };
-                        fs.writeFileSync(allLapsFilePath, JSON.stringify(sessionLapsPayload, null, 2), 'utf8');
-                    } catch (e) {
-                        console.error('⚠️ [Session All Laps Save Error]:', e.message);
-                    }
-                }
-
-                // Broadcast completed lap event with braking summary to all WebSockets
-                try {
-                    wsServer.broadcast(JSON.stringify({
-                        type: 'sessionLapCompleted',
-                        carIndex: i,
-                        data: {
-                            id: sessionLapEntry.id,
-                            carIndex: i,
-                            driverName: dName,
-                            teamName: sessionLapEntry.teamName,
-                            teamColor: sessionLapEntry.teamColor,
-                            lapTimeMs: sessionLapEntry.lapTimeMs,
-                            lapNum: completedLapNum,
-                            s1: finishedS1,
-                            s2: finishedS2,
-                            s3: finishedS3,
-                            isValid: sessionLapEntry.isValid,
-                            brakingZonesCount: lapBrakingZones.length,
-                            totalBrakingDist: sessionLapEntry.totalBrakingDist,
-                            avgDecelG: sessionLapEntry.avgDecelG,
-                            timestamp: sessionLapEntry.timestamp
-                        }
-                    }));
-                } catch (e) { }
-
-                // --- SESSION FASTEST LAP STORAGE (DRIVER FASTEST) ---
-                const existingDriverBest = gameState.sessionDriverFastestLaps && gameState.sessionDriverFastestLaps[i];
-                const isFirstLap = !existingDriverBest;
-                const isFasterTime = lastTime > 0 && (!existingDriverBest || existingDriverBest.lapTimeMs === 0 || lastTime < existingDriverBest.lapTimeMs);
-                const isFullerLap = existingDriverBest && (existingDriverBest.lapTimeMs === 0) && (validTelemetry.length > (existingDriverBest.telemetry?.length || 0) * 1.3);
-
-                if (isFirstLap || isFasterTime || isFullerLap) {
-                    if (!gameState.sessionDriverFastestLaps) gameState.sessionDriverFastestLaps = Array.from({ length: 22 }, () => null);
-                    gameState.sessionDriverFastestLaps[i] = sessionLapEntry;
-
-                    if (currentTrackId !== -1) {
-                        try {
-                            const sessionFilePath = path.join(sessionTelemetryDir, `fastest_car_${i}_track_${currentTrackId}.json`);
-                            fs.writeFileSync(sessionFilePath, JSON.stringify(sessionLapEntry, null, 2), 'utf8');
-                        } catch (e) { }
-                    }
-
-                    try {
-                        wsServer.broadcast(JSON.stringify({
-                            type: 'driverFastestLapUpdate',
-                            carIndex: i,
-                            data: {
-                                carIndex: i,
-                                driverName: dName,
-                                teamName: carDataTracker[i].teamName || 'Unknown',
-                                teamColor: carDataTracker[i].teamColor || '#FFFFFF',
-                                lapTimeMs: sessionLapEntry.lapTimeMs,
-                                lapNum: completedLapNum,
-                                s1: finishedS1,
-                                s2: finishedS2,
-                                s3: finishedS3,
-                                telemetryLength: validTelemetry.length,
-                                timestamp: Date.now()
-                            }
-                        }));
-                    } catch (e) { }
-
-                    console.log(`⏱️ Car ${i} (${dName}) - Lap ${completedLapNum}: ${sessionLapEntry.lapTimeMs}ms (${validTelemetry.length} pts, Braking: ${totalBrakingDist}m across ${lapBrakingZones.length} zones)`);
                 }
             }
 

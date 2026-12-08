@@ -44,11 +44,6 @@ let allTyreStints = {};
 let currentLapTelemetry = Array.from({ length: 22 }, () => []);
 let lastLapTelemetry = Array.from({ length: 22 }, () => []);
 let fastestLapGhostData = [];
-let sessionDriverFastestLaps = Array.from({ length: 22 }, () => null);
-let allSessionLaps = [];
-let sessionLapsByDriver = Array.from({ length: 22 }, () => []);
-let isRecordingSessionTelemetry = false;
-let sessionRecordingStartTime = 0;
 let simulatedTelemetry = null;
 let lapSetups = {};
 let carLapSetups = Array.from({ length: 22 }, () => ({}));
@@ -156,15 +151,6 @@ module.exports = {
     currentLapTelemetry,
     lastLapTelemetry,
     fastestLapGhostData,
-    sessionDriverFastestLaps,
-    get allSessionLaps() { return allSessionLaps; },
-    set allSessionLaps(v) { allSessionLaps = v; },
-    get sessionLapsByDriver() { return sessionLapsByDriver; },
-    set sessionLapsByDriver(v) { sessionLapsByDriver = v; },
-    get isRecordingSessionTelemetry() { return isRecordingSessionTelemetry; },
-    set isRecordingSessionTelemetry(v) { isRecordingSessionTelemetry = v; },
-    get sessionRecordingStartTime() { return sessionRecordingStartTime; },
-    set sessionRecordingStartTime(v) { sessionRecordingStartTime = v; },
     get currentSessionUID() { return currentSessionUID; },
     set currentSessionUID(v) { currentSessionUID = v; },
     get currentSessionLinkIdentifier() { return currentSessionLinkIdentifier; },

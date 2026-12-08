@@ -1,6 +1,3 @@
-const fs = require('fs');
-const path = require('path');
-const { sessionTelemetryDir } = require('../config');
 const gameState = require('./gameState');
 const { teamMap, sessionMap, formulaMap } = require('../config/constants');
 const { resetGForceData, gForceData } = require('../services/gforceService');
@@ -191,23 +188,12 @@ function resetSessionData(broadcastFn) {
         carPhysics[i] = { speed: 0, lapDistance: 0, lapNum: 0, officialDelta: 0, officialLeaderDelta: 0, lastValidDelta: 0, lastValidLeaderDelta: 0, sector: 0 };
         currentLapTelemetry[i] = [];
         lastLapTelemetry[i] = [];
-        if (gameState.sessionDriverFastestLaps) gameState.sessionDriverFastestLaps[i] = null;
     }
 
     Object.keys(allLapHistories).forEach(k => delete allLapHistories[k]);
     Object.keys(allTyreStints).forEach(k => delete allTyreStints[k]);
     if (lapSetups) Object.keys(lapSetups).forEach(k => delete lapSetups[k]);
     if (carLapSetups) carLapSetups.forEach(m => Object.keys(m).forEach(k => delete m[k]));
-    gameState.allSessionLaps = [];
-    gameState.sessionLapsByDriver = Array.from({ length: 22 }, () => []);
-    if (gameState.currentTrackId !== -1 && sessionTelemetryDir) {
-        try {
-            const diskPath = path.join(sessionTelemetryDir, `session_all_laps_track_${gameState.currentTrackId}.json`);
-            if (fs.existsSync(diskPath)) {
-                fs.unlinkSync(diskPath);
-            }
-        } catch (e) { }
-    }
 
     resetGForceData();
 
@@ -247,7 +233,6 @@ function resetSessionData(broadcastFn) {
     // Immediately push reset state to all WebSocket clients if broadcast function provided
     if (typeof broadcastFn === 'function') {
         broadcastFn(JSON.stringify(state));
-        broadcastFn(JSON.stringify({ type: 'sessionDriverFastestLapsResponse', data: [] }));
     }
 }
 
