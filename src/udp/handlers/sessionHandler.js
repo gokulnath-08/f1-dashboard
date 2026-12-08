@@ -213,7 +213,7 @@ function handleEvent(data) {
         const vIdx = data.m_eventDetails.vehicleIdx;
         const lTime = data.m_eventDetails.lapTime;
         const lapTimeMs = typeof lTime === 'number' ? Math.round(lTime * 1000) : 0;
-        if (lapTimeMs > 0 && (state.session.sessionFastestLapMs === Infinity || lapTimeMs < state.session.sessionFastestLapMs)) {
+        if (lapTimeMs > 0 && (state.session.sessionFastestLapMs === Infinity || state.session.sessionFastestLapMs === 0 || lapTimeMs < state.session.sessionFastestLapMs)) {
             state.session.sessionFastestLapMs = lapTimeMs;
             state.session.fastestLapCarIndex = vIdx;
             state.session.sessionFastestDriver = (state.participants && state.participants[vIdx]) ? state.participants[vIdx] : `Car ${vIdx}`;

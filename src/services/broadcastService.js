@@ -291,7 +291,6 @@ function startBroadcastLoop() {
 
         // Delta vs Session Fastest Lap Calculation (Quali Pole Delta)
         const sessFastest = (state.session.sessionFastestLapMs !== Infinity && state.session.sessionFastestLapMs > 0) ? state.session.sessionFastestLapMs : 0;
-        state.session.sessionFastestLapMs = sessFastest;
 
         const sb1 = (state.session.sessionBestS1 !== Infinity && state.session.sessionBestS1 > 0) ? state.session.sessionBestS1 : (state.session.referenceS1 || 0);
         const sb2 = (state.session.sessionBestS2 !== Infinity && state.session.sessionBestS2 > 0) ? state.session.sessionBestS2 : (state.session.referenceS2 || 0);
@@ -378,6 +377,10 @@ function startBroadcastLoop() {
 
         const streamState = {
             ...state,
+            session: {
+                ...state.session,
+                sessionFastestLapMs: sessFastest
+            },
             trackPoints: [],
             pitLanePoints: [],
             leaderboard: state.leaderboard,

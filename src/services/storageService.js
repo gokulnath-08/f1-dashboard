@@ -700,13 +700,15 @@ function loadActiveSessionSnapshot(sessionLinkIdentifier, trackId, sessionType) 
         const snap = JSON.parse(raw);
         if (!snap || typeof snap !== 'object') return false;
 
-        // Verify compatibility: match sessionLinkIdentifier or (trackId and sessionType) or cold start
-        const isColdStart = (sessionLinkIdentifier === undefined || sessionLinkIdentifier === null) && (trackId === undefined || trackId === null);
-        const linkMatches = sessionLinkIdentifier && snap.sessionLinkIdentifier === sessionLinkIdentifier;
-        const trackMatches = (trackId !== undefined && trackId !== -1 && snap.trackId === trackId) &&
+        // Verify compatibility: only restore an active session when a matching persistent sessionLinkIdentifier is provided
+        if (!sessionLinkIdentifier || sessionLinkIdentifier === 0) {
+            return false;
+        }
+        const linkMatches = snap.sessionLinkIdentifier === sessionLinkIdentifier;
+        const trackMatches = (trackId === undefined || trackId === -1 || snap.trackId === trackId) &&
             (sessionType === undefined || snap.sessionType === sessionType);
 
-        if (!isColdStart && !linkMatches && !trackMatches) {
+        if (!linkMatches || !trackMatches) {
             return false;
         }
 
@@ -723,7 +725,7 @@ function loadActiveSessionSnapshot(sessionLinkIdentifier, trackId, sessionType) 
         const { state, carDataTracker, allLapHistories, allTyreStints } = gameState;
 
         // Restore session fastest & best sectors
-        if (snap.sessionFastestLapMs && snap.sessionFastestLapMs > 0 && snap.sessionFastestLapMs < state.session.sessionFastestLapMs) {
+        if (snap.sessionFastestLapMs && snap.sessionFastestLapMs > 0 && (state.session.sessionFastestLapMs === Infinity || state.session.sessionFastestLapMs === 0 || snap.sessionFastestLapMs < state.session.sessionFastestLapMs)) {
             state.session.sessionFastestLapMs = snap.sessionFastestLapMs;
             state.session.fastestLapCarIndex = snap.fastestLapCarIndex ?? -1;
             state.session.sessionFastestDriver = snap.sessionFastestDriver || 'None';

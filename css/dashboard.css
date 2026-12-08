@@ -337,13 +337,10 @@
             width: 100%;
             overflow-x: auto;
             animation: fadeInUp 0.3s 0.05s ease both;
-            scrollbar-width: none;
+            scrollbar-width: thin;
+            scrollbar-color: var(--text-dim) transparent;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
             -webkit-overflow-scrolling: touch;
-        }
-
-        .nav-bar::-webkit-scrollbar {
-            display: none;
         }
 
         .nav-btn {
@@ -366,6 +363,24 @@
             gap: 6px;
             flex-shrink: 0;
             user-select: none;
+            min-height: 44px;
+        }
+
+        :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+            outline: 2px solid var(--fia-yellow);
+            outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .nav-bar,
+            .tab-content.active,
+            #tab-radar.active {
+                animation: none;
+            }
+
+            .nav-btn {
+                transition: none;
+            }
         }
 
         .nav-btn:hover {

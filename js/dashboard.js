@@ -887,35 +887,6 @@
             showToast("🔄 Reconnecting Telemetry Uplink & Refreshing UI...");
         }
 
-        function switchTab(tabId, btnElement) {
-            document.querySelectorAll(".tab-content").forEach((tab) => setClass(tab, tab.id === tabId ? "active" : null, ["active"]));
-            document.querySelectorAll(".nav-btn").forEach((btn) => setClass(btn, btn === btnElement ? "active" : null, ["active"]));
-            if (tabId === "tab-radar") {
-                setTimeout(() => { resizeThreeJS(); updateMapOverlays(); }, 15);
-            } else if (tabId === "tab-telemetry") {
-                setTimeout(() => drawGGraph(), 15);
-            } else if (tabId === "tab-laptimes") {
-                setTimeout(() => {
-                    if (window.lastTelemetryData) {
-                        renderLapHistoryTable(window.lastTelemetryData);
-                    }
-                }, 15);
-            } else if (tabId === "tab-ers-fuel") {
-                setTimeout(() => {
-                    if (window.lastTelemetryData) {
-                        updateErsFuelDisplay(window.lastTelemetryData);
-                    }
-                }, 15);
-            } else if (tabId === "tab-session-history") {
-                setTimeout(() => {
-                    if (window.lastTelemetryData) {
-                        drawPaceChart(window.lastTelemetryData);
-                        updateRivalComparison(window.lastTelemetryData);
-                    }
-                }, 15);
-            }
-        }
-
         function downloadSessionJson() {
             showToast("Generating Complete Session Telemetry JSON snapshot...");
             window.location.href = "/api/session/export";
@@ -4192,11 +4163,13 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
 
             // Session Fastest Lap & Track Record
             const sessFastest = (data.session.sessionFastestLapMs && data.session.sessionFastestLapMs !== Infinity) ? data.session.sessionFastestLapMs : 0;
-            const sessFastestDriver = data.session.sessionFastestDriver && data.session.sessionFastestDriver !== "None" && data.session.sessionFastestDriver !== "Unknown"
-                ? data.session.sessionFastestDriver
-                : (data.session.fastestLapCarIndex >= 0 && data.participants && data.participants[data.session.fastestLapCarIndex]
-                    ? data.participants[data.session.fastestLapCarIndex]
-                    : "");
+            const sessFastestDriver = sessFastest > 0
+                ? (data.session.sessionFastestDriver && data.session.sessionFastestDriver !== "None" && data.session.sessionFastestDriver !== "Unknown"
+                    ? data.session.sessionFastestDriver
+                    : (data.session.fastestLapCarIndex >= 0 && data.participants && data.participants[data.session.fastestLapCarIndex]
+                        ? data.participants[data.session.fastestLapCarIndex]
+                        : ""))
+                : "";
             setText("session-fastest-lap", sessFastest > 0 ? formatMs(sessFastest) : "--:--.---");
             setText("session-fastest-driver", sessFastestDriver ? `(${sessFastestDriver})` : "");
             setText("hdr-fastest-lap", sessFastest > 0 ? formatMs(sessFastest) : "--:--.---");
@@ -4724,24 +4697,53 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
         }
 
         /* ── Navigation Tab Switcher ── */
-        function switchTab(tabId, btn) {
-            document.querySelectorAll(".tab-content").forEach(tab => {
-                tab.classList.remove("active");
-            });
-            document.querySelectorAll(".nav-bar .nav-btn").forEach(b => {
-                b.classList.remove("active");
-            });
+        const dashboardNav = document.querySelector(".nav-bar");
+        const dashboardViewButtons = [...dashboardNav.querySelectorAll("[data-tab]")];
+        dashboardNav.addEventListener("click", event => {
+            const button = event.target.closest("[data-tab]");
+            if (button) switchTab(button.dataset.tab, button);
+        });
+        dashboardNav.addEventListener("keydown", event => {
+            const index = dashboardViewButtons.indexOf(event.target);
+            if (index < 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const last = dashboardViewButtons.length - 1;
+            const next = {
+                ArrowLeft: index === 0 ? last : index - 1,
+                ArrowRight: index === last ? 0 : index + 1,
+                Home: 0,
+                End: last
+            }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            dashboardViewButtons[next].focus();
+        });
 
+        function switchTab(tabId, btn) {
             const targetTab = document.getElementById(tabId);
-            if (targetTab) {
-                targetTab.classList.add("active");
-            }
+            if (!targetTab?.classList.contains("tab-content")) return;
+
+            document.querySelectorAll(".tab-content").forEach(tab => {
+                tab.classList.toggle("active", tab === targetTab);
+            });
+            dashboardViewButtons.forEach(button => {
+                const selected = button.dataset.tab === tabId;
+                button.classList.toggle("active", selected);
+                if (selected) button.setAttribute("aria-current", "true");
+                else button.removeAttribute("aria-current");
+            });
             if (btn) {
-                btn.classList.add("active");
+                const navBounds = dashboardNav.getBoundingClientRect();
+                const buttonBounds = btn.getBoundingClientRect();
+                if (buttonBounds.left < navBounds.left) {
+                    dashboardNav.scrollLeft += buttonBounds.left - navBounds.left - 6;
+                } else if (buttonBounds.right > navBounds.right) {
+                    dashboardNav.scrollLeft += buttonBounds.right - navBounds.right + 6;
+                }
             }
 
             if (tabId === "tab-radar") {
                 resizeThreeJS();
+                updateMapOverlays();
             } else if (tabId === "tab-telemetry") {
                 if (window.f1Analyzer) window.f1Analyzer.resizeCanvases();
                 drawGGraph();
@@ -4749,6 +4751,10 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
                 if (window.f1Ddu && window.lastTelemetryData) {
                     window.f1Ddu.updateDDU(window.lastTelemetryData);
                 }
+            } else if (tabId === "tab-laptimes" && window.lastTelemetryData) {
+                renderLapHistoryTable(window.lastTelemetryData);
+            } else if (tabId === "tab-ers-fuel" && window.lastTelemetryData) {
+                updateErsFuelDisplay(window.lastTelemetryData);
             } else if (tabId === "tab-session-history" && window.lastTelemetryData) {
                 drawPaceChart(window.lastTelemetryData);
                 updateRivalComparison(window.lastTelemetryData);

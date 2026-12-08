@@ -98,7 +98,7 @@ function handleSessionHistory(data) {
             if (carIndex === state.playerIndex) {
                 state.lap.bestMs = directBestLapMs;
             }
-            if (state.session.sessionFastestLapMs === Infinity || directBestLapMs < state.session.sessionFastestLapMs) {
+            if (state.session.sessionFastestLapMs === Infinity || state.session.sessionFastestLapMs === 0 || directBestLapMs < state.session.sessionFastestLapMs) {
                 state.session.sessionFastestLapMs = directBestLapMs;
                 state.session.fastestLapCarIndex = carIndex;
                 state.session.sessionFastestDriver = (state.participants && state.participants[carIndex]) ? state.participants[carIndex] : `Car ${carIndex}`;

@@ -15,13 +15,9 @@ const { createHttpServer } = require('./src/http/httpServer');
 const { initWebSocketServer } = require('./src/websocket/wsServer');
 const { startBroadcastLoop } = require('./src/services/broadcastService');
 const { initUdpClient } = require('./src/udp/udpClient');
-const { loadActiveSessionSnapshot } = require('./src/services/storageService');
 
 // 1. Initialize file system storage directories
 initDirectories();
-
-// Restore active session state if available
-loadActiveSessionSnapshot();
 
 // 2. Initialize HTTP Server
 const server = createHttpServer();
