@@ -6,6 +6,9 @@ const { isRaceOrSprintSession } = require('../state/stateHelpers');
 const wsServer = require('../websocket/wsServer');
 
 let broadcastTimer = null;
+let trackRevision = 0;
+let lastLapHistoryAt = -Infinity;
+const clientTrackRevisions = new WeakMap();
 
 function startBroadcastLoop() {
     if (broadcastTimer) clearInterval(broadcastTimer);
@@ -318,7 +321,7 @@ function startBroadcastLoop() {
                 const pDist = carPhysics[pIdx].lapDistance;
 
                 let ghostTimeAtDist = 0;
-                let idx = fastestLapGhostData.findIndex(pt => pt.d >= pDist);
+                const idx = fastestLapGhostData.findIndex(pt => pt.d >= pDist);
 
                 if (idx === 0) {
                     ghostTimeAtDist = fastestLapGhostData[0].t;
@@ -357,23 +360,26 @@ function startBroadcastLoop() {
             state.inputs.rpm = 0;
         }
 
-        let activeClients = wsServer.clients.filter(ws => ws.readyState === WebSocket.OPEN);
+        const activeClients = wsServer.clients.filter(ws =>
+            ws.readyState === WebSocket.OPEN && ws.bufferedAmount <= 64 * 1024
+        );
+        if (activeClients.length === 0) return;
 
-        gameState.broadcastTick++;
+        if (gameState.trackPointsDirty) {
+            trackRevision++;
+            gameState.trackPointsDirty = false;
+        }
 
-        // Send full trackPoints ONLY on track change or initial load (trackPointsDirty),
-        // otherwise send [] during continuous 20Hz streaming
-        const sendTrack = gameState.trackPointsDirty && state.trackPoints && state.trackPoints.length > 0;
-        if (gameState.trackPointsDirty) gameState.trackPointsDirty = false;
-
-        // Send bulky allLapHistories dictionary at 1Hz or when a lap finishes/updates (lapHistoryDirty)
-        const sendLapHistory = gameState.lapHistoryDirty || (gameState.broadcastTick % 20 === 0);
-        if (gameState.lapHistoryDirty) gameState.lapHistoryDirty = false;
+        const sendLapHistory = gameState.lapHistoryDirty || now - lastLapHistoryAt >= 1000;
+        if (sendLapHistory) {
+            lastLapHistoryAt = now;
+            gameState.lapHistoryDirty = false;
+        }
 
         const streamState = {
             ...state,
-            trackPoints: sendTrack ? state.trackPoints : [],
-            pitLanePoints: sendTrack ? state.pitLanePoints : [],
+            trackPoints: [],
+            pitLanePoints: [],
             leaderboard: state.leaderboard,
             allLapHistories: sendLapHistory ? allLapHistories : {},
             motion: {
@@ -383,14 +389,23 @@ function startBroadcastLoop() {
             }
         };
 
-        const payload = JSON.stringify(streamState);
+        let payload;
+        let mapPayload;
         activeClients.forEach((ws) => {
-            if (ws.readyState !== WebSocket.OPEN) return;
-            if (ws.bufferedAmount > 64 * 1024) {
-                return;
-            }
+            const needsMap = state.trackPoints?.length > 0 && clientTrackRevisions.get(ws) !== trackRevision;
             try {
-                ws.send(payload);
+                if (needsMap) {
+                    mapPayload ??= JSON.stringify({
+                        ...streamState,
+                        trackPoints: state.trackPoints,
+                        pitLanePoints: state.pitLanePoints
+                    });
+                    ws.send(mapPayload);
+                    clientTrackRevisions.set(ws, trackRevision);
+                } else {
+                    payload ??= JSON.stringify(streamState);
+                    ws.send(payload);
+                }
             } catch (e) { }
         });
     }, intervalMs);

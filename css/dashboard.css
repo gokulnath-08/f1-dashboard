@@ -410,7 +410,7 @@
         @media (min-width: 992px) {
             #tab-radar.active {
                 display: grid;
-                grid-template-columns: 380px 1fr;
+                grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
                 height: 100%;
                 animation: fadeInUp 0.3s 0.1s ease both;
             }
@@ -419,7 +419,7 @@
             #tab-engineering.active,
             #tab-ers-fuel.active {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 16px;
                 height: 100%;
             }
@@ -686,7 +686,7 @@
         /* ══════════ CAR SETUP VIEWER ══════════ */
         .setup-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
             gap: 12px;
             width: 100%;
         }
@@ -1986,7 +1986,7 @@
 
         .dmg-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
             gap: 12px;
         }
 

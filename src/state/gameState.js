@@ -27,7 +27,6 @@ let lastPrintedSessionTeamUID = null;
 
 let trackPointsDirty = true;
 let lapHistoryDirty = true;
-let broadcastTick = 0;
 
 let carDataTracker = Array.from({ length: 22 }, () => ({
     pos: 0, lapNum: 0, pitStatus: 0, driverStatus: 0, bestLapMs: 0, bestLapNum: 0, gapText: '', maxSpeed: 0, tyre: 'UNK', tyreClass: '#FFFFFF', tyreAge: 0, numPitStops: 0, teamColor: '#FFFFFF', teamName: 'Unknown',
@@ -175,8 +174,6 @@ module.exports = {
     set trackPointsDirty(v) { trackPointsDirty = v; },
     get lapHistoryDirty() { return lapHistoryDirty; },
     set lapHistoryDirty(v) { lapHistoryDirty = v; },
-    get broadcastTick() { return broadcastTick; },
-    set broadcastTick(v) { broadcastTick = v; },
     get simulatedTelemetry() { return simulatedTelemetry; },
     set simulatedTelemetry(v) { simulatedTelemetry = v; }
 };

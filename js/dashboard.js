@@ -1528,6 +1528,8 @@
          */
         function animate() {
             requestAnimationFrame(animate);
+            if (document.hidden || mapContainer.clientWidth === 0 || mapContainer.clientHeight === 0) return;
+
             if (radarCameraMode === 'follow' && latestMapData && latestMapData.playerIndex !== undefined) {
                 const pIdx = latestMapData.playerIndex;
                 const pMesh = carMeshes[pIdx];
@@ -3744,7 +3746,13 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
         }
 
         function handleTelemetryMessage(event) {
-            const data = JSON.parse(event.data);
+            let data;
+            try {
+                data = JSON.parse(event.data);
+            } catch {
+                return;
+            }
+            if (!data || typeof data !== "object" || Array.isArray(data)) return;
             window.lastTelemetryData = data;
 
             if (data.type === "customTargetsData" || data.type === "customTargetsUpdated") {
