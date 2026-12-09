@@ -1,4 +1,5 @@
 const WebSocket = require('ws');
+const { performance } = require('node:perf_hooks');
 const { intervalMs } = require('../config');
 const gameState = require('../state/gameState');
 const { gForceData } = require('./gforceService');
@@ -11,9 +12,18 @@ let lastLapHistoryAt = -Infinity;
 const clientTrackRevisions = new WeakMap();
 
 function startBroadcastLoop() {
-    if (broadcastTimer) clearInterval(broadcastTimer);
+    stopBroadcastLoop();
+    let nextTick = performance.now() + intervalMs;
 
-    broadcastTimer = setInterval(() => {
+    function tick() {
+        const now = performance.now();
+        nextTick += intervalMs;
+        if (nextTick <= now) nextTick = now + intervalMs;
+        broadcastTimer = setTimeout(tick, Math.max(1, Math.ceil(nextTick - now)));
+        broadcastFrame();
+    }
+
+    function broadcastFrame() {
         const {
             state, carDataTracker, carPhysics, allLapHistories,
             fastestLapGhostData
@@ -413,12 +423,13 @@ function startBroadcastLoop() {
                 }
             } catch (e) { }
         });
-    }, intervalMs);
+    }
+    broadcastTimer = setTimeout(tick, intervalMs);
 }
 
 function stopBroadcastLoop() {
     if (broadcastTimer) {
-        clearInterval(broadcastTimer);
+        clearTimeout(broadcastTimer);
         broadcastTimer = null;
     }
 }

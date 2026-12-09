@@ -3455,7 +3455,7 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
             const nodeUrl = `${protocol}//${hostname}:3000`;
             const legacyUrl = `${protocol}//${hostname}:8085`;
             if (!urls.includes(nodeUrl)) urls.push(nodeUrl);
-            if (!urls.includes(legacyUrl)) urls.push(legacyUrl);
+            if (!isHttps && !urls.includes(legacyUrl)) urls.push(legacyUrl);
             return urls.filter(u => u && !u.endsWith("://") && !u.endsWith(":///"));
         }
 
@@ -3463,8 +3463,11 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
             const urls = getWebSocketUrls();
             if (!urls || urls.length === 0 || urlIndex >= urls.length) return;
             try {
-                ws = new WebSocket(urls[urlIndex]);
+                const connection = new WebSocket(urls[urlIndex]);
+                ws = connection;
+                let wasConnected = false;
                 ws.onopen = () => {
+                    wasConnected = true;
                     setText("ws-status", "CONNECTED");
                     setStyleById("ws-status", "color", "var(--fia-green)");
                     ws.send(JSON.stringify({ action: "getAvailableTracks" }));
@@ -3472,18 +3475,14 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
                     ws.send(JSON.stringify({ action: "getTrackData" }));
                 };
                 ws.onclose = () => {
+                    if (ws !== connection) return;
                     setText("ws-status", "STANDBY (OFFLINE)");
                     setStyleById("ws-status", "color", "var(--fia-yellow)");
                     if (window.f1Analyzer) window.f1Analyzer.setStandby(true);
-                };
-                ws.onerror = () => {
-                    if (urlIndex + 1 < urls.length) {
-                        connectWebSocket(urlIndex + 1);
-                        return;
-                    }
-                    setText("ws-status", "OFFLINE");
-                    setStyleById("ws-status", "color", "var(--f1-red)");
-                    if (window.f1Analyzer) window.f1Analyzer.setStandby(true);
+                    const next = wasConnected ? 0 : (urlIndex + 1) % urls.length;
+                    setTimeout(() => {
+                        if (ws === connection) connectWebSocket(next);
+                    }, next === 0 ? 1000 : 200);
                 };
                 ws.onmessage = handleTelemetryMessage;
             } catch (err) {
@@ -3724,8 +3723,8 @@ font-weight: bold; pointer-events: none; text-shadow: 0 0 4px #000;">${labelText
                 return;
             }
             if (!data || typeof data !== "object" || Array.isArray(data)) return;
-            window.lastTelemetryData = data;
             if (data.session && data.lap && data.inputs) {
+                window.lastTelemetryData = data;
                 window.f1RaceViews?.onTelemetry(data);
                 window.f1RaceEngineer?.onTelemetry(data);
             }

@@ -879,6 +879,7 @@
        7. TELEMETRY INGESTION & DISPATCHER
        ========================================================================= */
     function ingestTelemetryPacket(data, sourceLabel = 'API') {
+      if (!data || (data.type && !data.metrics && !(data.inputs && data.lap))) return;
       packetsCount++;
       statPackets.textContent = packetsCount;
 
@@ -950,7 +951,8 @@
       }
 
       const host = window.location.host || 'localhost:3000';
-      const wsUrl = `ws://${host}`;
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${host}`;
 
       try {
         wsClient = new WebSocket(wsUrl);
@@ -987,7 +989,10 @@
     function startRestPoller() {
       if (restPollerInterval) clearInterval(restPollerInterval);
 
+      let requestPending = false;
       restPollerInterval = setInterval(async () => {
+        if (requestPending || (!customSimhubUrl && wsClient?.readyState === WebSocket.OPEN)) return;
+        requestPending = true;
         const targetUrl = customSimhubUrl || '/api/telemetry/live';
         try {
           const t0 = performance.now();
@@ -1007,8 +1012,10 @@
             apiConnStatus.textContent = 'OFFLINE / RETRY';
             apiConnStatus.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-950/80 text-red-400 border border-red-700/50';
           }
+        } finally {
+          requestPending = false;
         }
-      }, 100); // 10Hz REST polling
+      }, 50);
     }
 
     /* =========================================================================

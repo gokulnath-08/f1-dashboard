@@ -84,6 +84,14 @@ It seamlessly intercepts UDP telemetry data from F1 racing titles and streams it
 
 ### Android screen wake lock
 
+On Windows with XAMPP, double-click `run.bat` to start HTTPS. The launcher detects the PC's LAN IPv4 address and prefers Wi-Fi when available. To choose a specific IP, run:
+
+```powershell
+.\run.bat -LanIp 10.48.122.113
+```
+
+The launcher prints the HTTPS address and the path to `dashboard-ca.crt`. Transfer that public certificate to Android and install it as a **CA certificate** under **Encryption & credentials**. Open the printed HTTPS address in Chrome. If the PC's IP changes, run the launcher with the new IP. It uses the same CA from the same Windows profile while its certificate files are present.
+
 Open the dashboard in Android Chrome over trusted HTTPS and tap **Keep screen awake**. The status reads **Screen awake** when Chrome grants the request. The setting is remembered per browser and the dashboard requests it again when the page becomes visible. A plain HTTP LAN address does not provide the secure context this browser API requires.
 
 Use an existing HTTPS reverse proxy that forwards WebSocket upgrades, or start the Node server directly with a PKCS#12 certificate. Keep the PFX outside this project. Its certificate must match the hostname or LAN IP you open and be trusted by Android.
